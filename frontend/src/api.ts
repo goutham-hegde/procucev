@@ -22,3 +22,24 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export function createTranscription(body: { title: string; content: string; durationSeconds: number }) {
   return request<Transcription>('/api/transcriptions', { method: 'POST', body: JSON.stringify(body) })
 }
+
+export interface Page<T> {
+  items: T[]
+  page: number
+  size: number
+  totalItems: number
+  totalPages: number
+}
+
+export function listTranscriptions(query: string, page: number, signal?: AbortSignal) {
+  const params = new URLSearchParams({ q: query, page: String(page), size: '10' })
+  return request<Page<Transcription>>(`/api/transcriptions?${params}`, { signal })
+}
+
+export function updateTranscription(id: number, body: { title: string; content: string }) {
+  return request<Transcription>(`/api/transcriptions/${id}`, { method: 'PATCH', body: JSON.stringify(body) })
+}
+
+export function deleteTranscription(id: number) {
+  return request<void>(`/api/transcriptions/${id}`, { method: 'DELETE' })
+}

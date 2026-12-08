@@ -73,3 +73,23 @@ textarea {
 .error {
   color: #dc2626;
 }
+
+ul {
+  list-style: none;
+  padding: 0;
+}
+
+h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.small {
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+.content {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
