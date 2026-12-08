@@ -47,6 +47,8 @@ public class TranscribeWebSocketHandler extends AbstractWebSocketHandler {
 
 	private static final Duration QUIET_PERIOD = Duration.ofMillis(1200);
 
+	private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(15);
+
 	private final ObjectMapper json;
 
 	private final GeminiProperties gemini;
@@ -152,6 +154,8 @@ public class TranscribeWebSocketHandler extends AbstractWebSocketHandler {
 
 		private ScheduledFuture<?> finishTimer;
 
+		private ScheduledFuture<?> readyTimer;
+
 		private boolean stopping;
 
 		private boolean finished;
@@ -164,6 +168,8 @@ public class TranscribeWebSocketHandler extends AbstractWebSocketHandler {
 		synchronized void start() {
 			client.connect(http, gemini.url(), gemini.apiKey().strip());
 			timeLimit = scheduler.schedule(this::stop, MAX_RECORDING.toSeconds(), TimeUnit.SECONDS);
+			readyTimer = scheduler.schedule(() -> onClosed("The transcription service did not respond"),
+					CONNECT_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
 		}
 
 		synchronized void audio(byte[] pcm) {
@@ -181,7 +187,8 @@ public class TranscribeWebSocketHandler extends AbstractWebSocketHandler {
 		}
 
 		@Override
-		public void onReady() {
+		public synchronized void onReady() {
+			readyTimer.cancel(false);
 			send(browser, Map.of("type", "ready"));
 		}
 
@@ -238,6 +245,9 @@ public class TranscribeWebSocketHandler extends AbstractWebSocketHandler {
 			finished = true;
 			if (timeLimit != null) {
 				timeLimit.cancel(false);
+			}
+			if (readyTimer != null) {
+				readyTimer.cancel(false);
 			}
 			if (finishTimer != null) {
 				finishTimer.cancel(false);
