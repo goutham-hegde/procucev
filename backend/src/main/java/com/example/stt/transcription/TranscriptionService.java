@@ -25,8 +25,11 @@ public class TranscriptionService {
 
 	@Transactional(readOnly = true)
 	public PageResponse<TranscriptionResponse> list(String query, int page, int size) {
-		Pageable pageable = PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, MAX_PAGE_SIZE), NEWEST_FIRST);
-		String q = query == null ? "" : query.strip();
+		int pageSize = Math.clamp(size, 1, MAX_PAGE_SIZE);
+		// the row offset (page * size) must fit in an int
+		int pageNumber = Math.clamp(page, 0, Integer.MAX_VALUE / pageSize);
+		Pageable pageable = PageRequest.of(pageNumber, pageSize, NEWEST_FIRST);
+		String q = query == null ? "" : query.replace("\0", "").strip();
 		Page<Transcription> result = q.isEmpty() ? repository.findAll(pageable)
 				: repository.findByTitleContainingIgnoreCaseOrContentContainingIgnoreCase(q, q, pageable);
 		return PageResponse.from(result.map(TranscriptionResponse::from));

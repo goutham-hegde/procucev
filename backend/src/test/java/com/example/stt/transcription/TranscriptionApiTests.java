@@ -111,6 +111,51 @@ class TranscriptionApiTests {
 		mvc.perform(delete("/api/transcriptions/{id}", id)).andExpect(status().isNotFound());
 	}
 
+	@Test
+	void treatsSearchWildcardsAsPlainText() throws Exception {
+		repository.save(new Transcription("Discount", "50% off", 1));
+		repository.save(new Transcription("Other", "500 rupees", 1));
+
+		mvc.perform(get("/api/transcriptions").param("q", "50%"))
+				.andExpect(jsonPath("$.totalItems").value(1));
+		mvc.perform(get("/api/transcriptions").param("q", "_"))
+				.andExpect(jsonPath("$.totalItems").value(0));
+	}
+
+	@Test
+	void returnsAnEmptyPageForAHugePageNumber() throws Exception {
+		mvc.perform(get("/api/transcriptions").param("page", "2147483647"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.items").isEmpty());
+	}
+
+	@Test
+	void rejectsTextMadeOnlyOfUnicodeSpaces() throws Exception {
+		create("""
+				{"content": "\\u2003\\u3000"}""")
+				.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void rejectsNulCharactersThatPostgresCannotStore() throws Exception {
+		create("""
+				{"content": "bad\\u0000text"}""")
+				.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void rejectsNulCharactersInUpdatesAndIgnoresThemInSearch() throws Exception {
+		Long id = repository.save(new Transcription("t", "c", 1)).getId();
+
+		mvc.perform(patch("/api/transcriptions/{id}", id).contentType(MediaType.APPLICATION_JSON)
+				.content("""
+						{"title": "a\\u0000b"}"""))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.errors.title").exists());
+		mvc.perform(get("/api/transcriptions").param("q", "\0"))
+				.andExpect(status().isOk());
+	}
+
 	private ResultActions create(String json) throws Exception {
 		return mvc.perform(post("/api/transcriptions").contentType(MediaType.APPLICATION_JSON).content(json));
 	}
