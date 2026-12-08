@@ -47,6 +47,9 @@ public class TranscribeWebSocketHandler extends AbstractWebSocketHandler {
 
 	private static final Duration QUIET_PERIOD = Duration.ofMillis(1200);
 
+	// used when everything heard so far is already final
+	private static final Duration SETTLED_STOP_TIMEOUT = Duration.ofSeconds(2);
+
 	private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(15);
 
 	private final ObjectMapper json;
@@ -158,6 +161,9 @@ public class TranscribeWebSocketHandler extends AbstractWebSocketHandler {
 
 		private boolean stopping;
 
+		// true while there is interim text that has not become final
+		private boolean unsettled;
+
 		private boolean finished;
 
 		Recording(WebSocketSession browser) {
@@ -182,7 +188,7 @@ public class TranscribeWebSocketHandler extends AbstractWebSocketHandler {
 			if (!stopping && !finished) {
 				stopping = true;
 				client.endAudio();
-				finishAfter(STOP_TIMEOUT);
+				finishAfter(unsettled ? STOP_TIMEOUT : SETTLED_STOP_TIMEOUT);
 			}
 		}
 
@@ -193,12 +199,17 @@ public class TranscribeWebSocketHandler extends AbstractWebSocketHandler {
 		}
 
 		@Override
-		public void onInterim(String text) {
+		public synchronized void onInterim(String text) {
+			unsettled = true;
 			send(browser, Map.of("type", "interim", "text", text));
+			if (stopping) {
+				finishAfter(STOP_TIMEOUT);
+			}
 		}
 
 		@Override
 		public synchronized void onFinal(String text) {
+			unsettled = false;
 			send(browser, Map.of("type", "final", "text", text));
 			if (stopping) {
 				finishAfter(QUIET_PERIOD);
