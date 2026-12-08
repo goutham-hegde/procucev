@@ -1,0 +1,21 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# the assignment document is not part of the project
+*.docx
+
+# build output
+target/
+node_modules/
+dist/
+backend/src/main/resources/static/
+
+# editors and OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+*.log
