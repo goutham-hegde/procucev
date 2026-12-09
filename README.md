@@ -2,7 +2,7 @@
 
 Speak in Hindi, English or a mix of both and watch the words appear as you talk. Save the transcript, then search, edit and delete it from a history dashboard.
 
-**Live demo:** _add the link after deploying_ (the free server sleeps when idle, so the first load can take a minute or two)
+**Live demo:** https://procucev-tgm0.onrender.com (the free server sleeps when idle, so the first load can take a few minutes)
 
 ## Features
 
