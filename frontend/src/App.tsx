@@ -71,6 +71,7 @@ export default function App() {
             <Detail
               item={selected}
               onBack={() => setSelected(null)}
+              justSaved={selected.id === highlightId}
               onUpdated={(item) => {
                 setSelected(item)
                 refresh()
