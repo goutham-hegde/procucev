@@ -31,6 +31,10 @@ Browser     ──REST────────▶  /api/transcriptions ──▶
 
 This uses `gemini-3.5-transcribe-live`, the Live API model Google documents for transcription. The assignment mentions Gemini 3.8 Live, which Google documents as a conversational voice agent. The model name can be changed with `GEMINI_MODEL`.
 
+### Known limitation
+
+Language is detected per sentence. Switching between Hindi and English from one sentence to the next works, but switching in the middle of a sentence does not: the whole sentence is written in the script Gemini chose at its start. Hindi words are sometimes written in Roman letters. The transcript is editable before saving.
+
 ## Run locally
 
 Needs Java 21, Node 22 or newer, and Docker.
