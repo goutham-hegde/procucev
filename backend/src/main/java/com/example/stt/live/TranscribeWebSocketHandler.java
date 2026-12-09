@@ -47,6 +47,11 @@ public class TranscribeWebSocketHandler extends AbstractWebSocketHandler {
 
 	private static final Duration QUIET_PERIOD = Duration.ofMillis(1200);
 
+	// used when everything heard so far is already final
+	private static final Duration SETTLED_STOP_TIMEOUT = Duration.ofSeconds(2);
+
+	private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(15);
+
 	private final ObjectMapper json;
 
 	private final GeminiProperties gemini;
@@ -152,7 +157,12 @@ public class TranscribeWebSocketHandler extends AbstractWebSocketHandler {
 
 		private ScheduledFuture<?> finishTimer;
 
+		private ScheduledFuture<?> readyTimer;
+
 		private boolean stopping;
+
+		// true while there is interim text that has not become final
+		private boolean unsettled;
 
 		private boolean finished;
 
@@ -164,6 +174,8 @@ public class TranscribeWebSocketHandler extends AbstractWebSocketHandler {
 		synchronized void start() {
 			client.connect(http, gemini.url(), gemini.apiKey().strip());
 			timeLimit = scheduler.schedule(this::stop, MAX_RECORDING.toSeconds(), TimeUnit.SECONDS);
+			readyTimer = scheduler.schedule(() -> onClosed("The transcription service did not respond"),
+					CONNECT_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
 		}
 
 		synchronized void audio(byte[] pcm) {
@@ -176,22 +188,28 @@ public class TranscribeWebSocketHandler extends AbstractWebSocketHandler {
 			if (!stopping && !finished) {
 				stopping = true;
 				client.endAudio();
+				finishAfter(unsettled ? STOP_TIMEOUT : SETTLED_STOP_TIMEOUT);
+			}
+		}
+
+		@Override
+		public synchronized void onReady() {
+			readyTimer.cancel(false);
+			send(browser, Map.of("type", "ready"));
+		}
+
+		@Override
+		public synchronized void onInterim(String text) {
+			unsettled = true;
+			send(browser, Map.of("type", "interim", "text", text));
+			if (stopping) {
 				finishAfter(STOP_TIMEOUT);
 			}
 		}
 
 		@Override
-		public void onReady() {
-			send(browser, Map.of("type", "ready"));
-		}
-
-		@Override
-		public void onInterim(String text) {
-			send(browser, Map.of("type", "interim", "text", text));
-		}
-
-		@Override
 		public synchronized void onFinal(String text) {
+			unsettled = false;
 			send(browser, Map.of("type", "final", "text", text));
 			if (stopping) {
 				finishAfter(QUIET_PERIOD);
@@ -238,6 +256,9 @@ public class TranscribeWebSocketHandler extends AbstractWebSocketHandler {
 			finished = true;
 			if (timeLimit != null) {
 				timeLimit.cancel(false);
+			}
+			if (readyTimer != null) {
+				readyTimer.cancel(false);
 			}
 			if (finishTimer != null) {
 				finishTimer.cancel(false);

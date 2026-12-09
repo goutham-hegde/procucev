@@ -1,0 +1,7 @@
+.git
+.env
+.env.*
+*.docx
+**/node_modules
+**/target
+backend/src/main/resources/static
