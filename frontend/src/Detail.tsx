@@ -8,12 +8,14 @@ import { useToast } from './toast'
 interface Props {
   item: Transcription
   onBack: () => void
+  /** true right after this recording was saved, to point at what to do next */
+  justSaved?: boolean
   onUpdated: (item: Transcription) => void
   onDeleted: () => void
 }
 
 /** One saved recording: read it, copy it, download it, fix it or delete it. */
-export default function Detail({ item, onBack, onUpdated, onDeleted }: Props) {
+export default function Detail({ item, onBack, justSaved, onUpdated, onDeleted }: Props) {
   const [draft, setDraft] = useState<{ title: string; content: string } | null>(null)
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -65,8 +67,8 @@ export default function Detail({ item, onBack, onUpdated, onDeleted }: Props) {
 
   return (
     <article className="detail" aria-label={item.title}>
-      <button className="btn quiet back" onClick={onBack}>
-        <Icon name="back" size={18} />
+      <button className={`btn primary new${justSaved ? ' nudge' : ''}`} onClick={onBack}>
+        <Icon name="plus" size={18} />
         New recording
       </button>
 

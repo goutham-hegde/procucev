@@ -825,13 +825,16 @@ textarea {
   box-shadow: var(--shadow);
 }
 
-.detail .back {
+.detail .new {
   justify-self: start;
-  margin-left: -8px;
-  min-height: 36px;
-  padding: 0 12px 0 10px;
-  border-color: transparent;
-  color: var(--ink-2);
+  min-height: 44px;
+  padding: 0 20px 0 16px;
+  font-size: 1rem;
+}
+
+/* right after saving, the next step is to record again */
+.detail .new.nudge {
+  animation: nudge 1.3s var(--ease) 0.4s 3;
 }
 
 .detail-head {
@@ -944,6 +947,16 @@ textarea {
   55% {
     background: var(--accent-soft);
     border-color: var(--accent-line);
+  }
+}
+
+@keyframes nudge {
+  0% {
+    box-shadow: 0 0 0 0 rgb(10 112 80 / 45%);
+  }
+  80%,
+  100% {
+    box-shadow: 0 0 0 14px rgb(10 112 80 / 0%);
   }
 }
 
