@@ -16,6 +16,7 @@ export function useRecorder() {
   const [interim, setInterim] = useState('')
   const [error, setError] = useState('')
   const [seconds, setSeconds] = useState(0)
+  const [analyser, setAnalyser] = useState<AnalyserNode | null>(null)
 
   const socket = useRef<WebSocket | null>(null)
   const audio = useRef<{ context: AudioContext; stream: MediaStream; node: AudioWorkletNode } | null>(null)
@@ -27,6 +28,7 @@ export function useRecorder() {
   }
 
   const releaseMicrophone = useCallback(() => {
+    setAnalyser(null)
     if (!audio.current) return
     audio.current.stream.getTracks().forEach((track) => track.stop())
     void audio.current.context.close()
@@ -73,7 +75,13 @@ export function useRecorder() {
       ws.onmessage = (event) => {
         const message: ServerMessage = JSON.parse(event.data)
         if (message.type === 'ready') {
-          context.createMediaStreamSource(stream).connect(node)
+          const source = context.createMediaStreamSource(stream)
+          source.connect(node)
+          // only drives the on-screen level meter
+          const meter = context.createAnalyser()
+          meter.fftSize = 1024
+          source.connect(meter)
+          setAnalyser(meter)
           setState('recording')
         } else if (message.type === 'interim') {
           showInterim(message.text)
@@ -128,5 +136,5 @@ export function useRecorder() {
     [releaseMicrophone],
   )
 
-  return { state, text, setText, interim, error, seconds, start, stop, reset }
+  return { state, text, setText, interim, error, seconds, analyser, start, stop, reset }
 }
